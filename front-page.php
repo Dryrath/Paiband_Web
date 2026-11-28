@@ -17,8 +17,8 @@
    </div>
   </div>
   <div class="hero-art">
-   <div class="poster a"><img src="<?php echo paiband_asset('restore-05.jpg'); ?>" alt="Restore Your Island beach shelter"><span class="poster-badge">Restore Your Island · Available now</span></div>
-   <div class="poster b"><img src="<?php echo paiband_asset('mouse-chef-poster.jpg'); ?>" alt="Mouse Chef: Dig Out banner"><span class="poster-badge">Mouse Chef: Dig Out · 2027</span></div>
+   <div class="poster a"><img src="<?php echo paiband_asset('restore-keyart.jpg'); ?>" alt="Restore Your Island key art"><span class="poster-badge">Restore Your Island · Available now</span></div>
+   <div class="poster b"><img src="<?php echo paiband_asset('mouse-chef-card.jpg'); ?>" alt="Mouse Chef: Dig Out"><span class="poster-badge">Mouse Chef: Dig Out · 2027</span></div>
    <div class="hero-studio-seal"><img src="<?php echo paiband_asset('paiband-studio-logo.png'); ?>" alt="PaiBand Studio logo"></div>
   </div>
  </div>
@@ -38,11 +38,11 @@
  <div class="wrap">
   <div class="section-head"><div><div class="eyebrow">From our games</div><h2>Real worlds.<br>Real gameplay.</h2></div><p>The site stays anchored in current press-kit imagery instead of generic studio decoration.</p></div>
   <div class="mosaic">
-   <figure><img src="<?php echo paiband_asset('restore-03.jpg'); ?>" alt="Restore Your Island gameplay"><span class="caption">Restore Your Island</span></figure>
+   <figure><img class="focus-dog" src="<?php echo paiband_asset('restore-dog.jpg'); ?>" alt="Restore Your Island dog"><span class="caption">Restore Your Island</span></figure>
    <figure><img src="<?php echo paiband_asset('mouse-chef-03.jpg'); ?>" alt="Mouse Chef: Dig Out gameplay"><span class="caption">Mouse Chef: Dig Out</span></figure>
    <figure><img src="<?php echo paiband_asset('restore-02.jpg'); ?>" alt="Restore Your Island gameplay"><span class="caption">Restore Your Island</span></figure>
    <figure><img src="<?php echo paiband_asset('mouse-chef-05.jpg'); ?>" alt="Mouse Chef: Dig Out gameplay"><span class="caption">Mouse Chef: Dig Out</span></figure>
-   <figure><img src="<?php echo paiband_asset('restore-04.jpg'); ?>" alt="Restore Your Island gameplay"><span class="caption">Restore Your Island</span></figure>
+   <figure><img src="<?php echo paiband_asset('restore-05.jpg'); ?>" alt="Restore Your Island beach shelter"><span class="caption">Restore Your Island</span></figure>
   </div>
  </div>
 </section>

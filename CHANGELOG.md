@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.17 — Music page
+
+- Added a Music page with an album slot for each game and a .wav submission form.
+- Added Music to the top navigation, footer, and sitemap.
+
+## 3.3.14 — Mouse Chef trailer
+
+- Added the Mouse Chef: Dig Out trailer: https://www.youtube.com/watch?v=65--dTyyvWU
+
 ## 3.3.12 — Press card poster
 
 - Replaced the off-center Mouse Chef press card image with the centered dog poster.

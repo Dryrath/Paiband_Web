@@ -21,8 +21,8 @@ add_action('after_setup_theme','paiband_setup');
  * Bump the version when CSS/JS changes so browsers do not keep stale files.
  */
 function paiband_assets(){
- wp_enqueue_style('paiband-style',get_stylesheet_uri(),[], '3.3.12');
- wp_enqueue_script('paiband-site',get_template_directory_uri().'/assets/site.js',[], '3.3.12',true);
+ wp_enqueue_style('paiband-style',get_stylesheet_uri(),[], '3.3.17');
+ wp_enqueue_script('paiband-site',get_template_directory_uri().'/assets/site.js',[], '3.3.17',true);
 }
 add_action('wp_enqueue_scripts','paiband_assets');
 
@@ -183,9 +183,90 @@ function paiband_menu_fallback(){
  echo '<a href="'.esc_url(home_url('/about/')).'">Studio</a>';
  echo '<a href="'.esc_url(home_url('/news/')).'">News</a>';
  echo '<a href="'.esc_url(home_url('/press/')).'">Press</a>';
+ echo '<a href="'.esc_url(home_url('/music/')).'">Music</a>';
  echo '<a href="'.esc_url(home_url('/support/')).'">Support</a>';
  echo '<a href="'.esc_url(home_url('/contact/')).'">Contact</a>';
 }
+
+/**
+ * Show Music in the assigned primary menu, after Press when that item exists.
+ */
+function paiband_music_nav_item($items, $args){
+ if(!isset($args->theme_location) || $args->theme_location !== 'primary') return $items;
+ if(preg_match('#/music/?["\']#i', $items)) return $items;
+ $link = '<a href="'.esc_url(home_url('/music/')).'">Music</a>';
+ $press = '#(<li[^>]*>\s*<a[^>]+href=["\'][^"\']*/press/?["\'][^>]*>.*?</a>\s*</li>)#is';
+ if(preg_match($press, $items)) return preg_replace($press, '$1'.$link, $items, 1);
+ return $items.$link;
+}
+add_filter('wp_nav_menu_items','paiband_music_nav_item',10,2);
+
+function paiband_music_rights_text(){
+ return 'I represent and warrant that I own or lawfully control every right in this music, including the master recording, the musical composition, the performances, and any sample or other third-party material, and that the music does not infringe any copyright, patent, trademark, or other right; I grant PaiBand Studio a non-exclusive, worldwide, royalty-free right to use, reproduce, adapt, and publicly perform the music in the game and in promotion of the game, and I keep ownership of the music; and I accept full responsibility for, and agree to indemnify and hold PaiBand Studio harmless from, every claim, loss, damage, and legal cost, including copyright, rights, and patent claims, arising out of this music or out of any breach of this statement.';
+}
+
+function paiband_music_redirect($code){
+ $target = wp_get_referer();
+ if(!$target) $target = home_url('/music/');
+ $target = remove_query_arg('music', $target);
+ wp_safe_redirect(add_query_arg('music', $code, $target).'#submit');
+ exit;
+}
+
+function paiband_handle_music_submit(){
+ if(!isset($_POST['paiband_music_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['paiband_music_nonce'])), 'paiband_music_submit')){
+  paiband_music_redirect('invalid');
+ }
+ if(!empty($_POST['paiband_music_company'])) paiband_music_redirect('sent');
+
+ $name = isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '';
+ $email = isset($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '';
+ $game = isset($_POST['game']) ? sanitize_text_field(wp_unslash($_POST['game'])) : '';
+ $link = isset($_POST['link']) ? esc_url_raw(wp_unslash($_POST['link'])) : '';
+ $message = isset($_POST['message']) ? sanitize_textarea_field(wp_unslash($_POST['message'])) : '';
+ $games = ['Restore Your Island','Mouse Chef: Dig Out','Either game'];
+ if($name === '' || $email === '' || !is_email($email) || $message === '' || !in_array($game, $games, true)){
+  paiband_music_redirect('missing');
+ }
+ if(empty($_POST['rights'])) paiband_music_redirect('rights');
+ $has_file = !empty($_FILES['file']['name']);
+ if(!$has_file && $link === '') paiband_music_redirect('wav');
+
+ $attachments = [];
+ $dest = '';
+ if($has_file){
+  $file = $_FILES['file'];
+  if(!empty($file['error']) && (int)$file['error'] !== UPLOAD_ERR_OK){
+   paiband_music_redirect((int)$file['error'] === UPLOAD_ERR_INI_SIZE || (int)$file['error'] === UPLOAD_ERR_FORM_SIZE ? 'large' : 'wav');
+  }
+  if((int)$file['size'] > 20 * 1024 * 1024) paiband_music_redirect('large');
+  $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+  if($ext !== 'wav') paiband_music_redirect('wav');
+  $head = file_get_contents($file['tmp_name'], false, null, 0, 12);
+  if($head === false || substr($head, 0, 4) !== 'RIFF' || substr($head, 8, 4) !== 'WAVE') paiband_music_redirect('wav');
+
+  $safe = sanitize_file_name($file['name']);
+  if(!preg_match('/\.wav$/i', $safe)) $safe .= '.wav';
+  $dest = trailingslashit(get_temp_dir()).'paiband-music-'.wp_generate_password(12, false).'-'.$safe;
+  if(!move_uploaded_file($file['tmp_name'], $dest)) paiband_music_redirect('wav');
+  $attachments[] = $dest;
+ }
+
+ $body = "Music submission for PaiBand Studio\n\n";
+ $body .= "Name: {$name}\n";
+ $body .= "Email: {$email}\n";
+ $body .= "Game: {$game}\n";
+ $body .= "Link: ".($link !== '' ? $link : 'None')."\n\n";
+ $body .= "Message:\n{$message}\n\n";
+ $body .= "Rights statement accepted:\n".paiband_music_rights_text()."\n\n";
+ $body .= "Submitted: ".gmdate('Y-m-d H:i:s')." UTC\n";
+ $headers = ['Reply-To: '.$name.' <'.$email.'>'];
+ $sent = wp_mail(paiband_email(), 'Music submission: '.$game, $body, $headers, $attachments);
+ if($dest !== '') wp_delete_file($dest);
+ paiband_music_redirect($sent ? 'sent' : 'email');
+}
+add_action('admin_post_nopriv_paiband_music','paiband_handle_music_submit');
+add_action('admin_post_paiband_music','paiband_handle_music_submit');
 
 /**
  * Mouse Chef: Dig Out page URL.
@@ -325,7 +406,7 @@ add_action('elementor/theme/register_locations','paiband_register_elementor_loca
 function paiband_elementor_override_notice(){
  if(!current_user_can('manage_options')) return;
  if(defined('ELEMENTOR_PRO_VERSION')){
-  echo '<div class="notice notice-info is-dismissible"><p><strong>PaiBand Studio v3.3.12:</strong> Elementor Pro Theme Builder can override this theme’s header and footer. If the old header/footer still appears, go to <strong>Elementor → Theme Builder</strong>, remove “Entire Site” display conditions from the old Header/Footer or set them to Draft, then clear Elementor Files &amp; Data and all site/CDN caches.</p></div>';
+  echo '<div class="notice notice-info is-dismissible"><p><strong>PaiBand Studio v3.3.17:</strong> Elementor Pro Theme Builder can override this theme’s header and footer. If the old header/footer still appears, go to <strong>Elementor → Theme Builder</strong>, remove “Entire Site” display conditions from the old Header/Footer or set them to Draft, then clear Elementor Files &amp; Data and all site/CDN caches.</p></div>';
  }
 }
 add_action('admin_notices','paiband_elementor_override_notice');

@@ -49,6 +49,7 @@ Home
 /team/
 /news/
 /press/
+/music/
 /support/
 /contact/
 /tgs/
